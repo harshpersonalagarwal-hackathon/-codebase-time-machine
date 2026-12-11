@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time-Machine 2.0 architecture</title>
+<meta name="claude:search" content="A playable architecture diagram for Codebase Time-Machine 2.0, an AI bug-forensics system that finds the guilty git commit, proves it and ships a verified patch. Viewers press play to watch data packets travel along labelled arrows from the developer's error log to the signed proof certificate, step through each stage, click any box for details, and copy Eraser diagram-as-code to redraw it. Dark whiteboard flowchart in the Eraser style with purple circles, navy boxes and glowing arrows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#171717;--ink:#f2f2f2;--dim:#a3a3a3;--line:#e2e2e2;--frame:#484b4e;--purple:#5c2960;--navy:#21385b;--sky:#8fd3ff;--pink:#ff5c8a;--panel:#202020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1500px;margin:0 auto;padding:0 16px}
+h1,h2{line-height:1.08;margin:0}
+p{margin:0}
+button,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--frame);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--sky)}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 14px}
+header h1{font-size:clamp(30px,4.4vw,48px);font-weight:700}
+header h1 span{color:var(--sky)}
+.sub{color:var(--dim);max-width:78ch;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.bar .pri{background:var(--sky);color:#0b1d2e;border-color:var(--sky);font-weight:700;min-width:96px}
+.bar .sp{flex:1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--dim);font-size:14px;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid var(--line)}
+</style>
+<header class="wrap">
+  <h1>Time-Machine 2.0, <span>step by step</span></h1>
+  <p class="sub">Press Play to follow one bug from the red build to the signed proof certificate. Each glowing dot is data moving between components. Click any box to see what it does. Scroll down for Eraser code you can paste to redraw the diagram.</p>
+  <div class="bar">
+    <button class="pri" id="play">Play</button>
+    <button id="prev" aria-label="Previous step">◀ Back</button>
+    <button id="next" aria-label="Next step">Next ▶</button>
+    <button id="reset">Restart</button>
+    <select id="speed" aria-label="Speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="1.8">Fast</option></select>
+    <span class="sp"></span>
+    <button id="zo" aria-label="Zoom out">−</button>
+    <button id="zf">Fit</button>
+    <button id="zi" aria-label="Zoom in">+</button>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--purple)"></i>Starting point</span>
+    <span><i style="background:var(--navy)"></i>Component</span>
+    <span><i style="background:var(--navy);border-color:var(--pink)"></i>New in v2</span>
+    <span><i style="background:transparent;border:1px dashed var(--frame)"></i>Group</span>
+  </div>
+</header>
+
+<style>
+.cap{background:var(--panel);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;min-height:96px}
+.cap .n{font-size:40px;font-weight:700;color:var(--sky);line-height:1;grid-row:span 2}
+.cap b{font-size:19px}
+.cap p{color:var(--dim);font-size:15px;grid-column:2}
+.prog{height:4px;background:#2a2a2a;border-radius:4px;margin:10px 0 0;overflow:hidden}
+.prog div{height:100%;width:0;background:var(--sky);transition:width .4s}
+.canvas{margin-top:12px;border:1px solid var(--frame);border-radius:12px;overflow:auto;background:var(--bg);max-height:82vh}
+.canvas svg{display:block}
+.node{cursor:pointer}
+.node .sh{transition:filter .3s,stroke .3s}
+.node.on .sh{stroke:var(--sky);stroke-width:4;filter:drop-shadow(0 0 12px rgba(143,211,255,.75))}
+.node.sel .sh{stroke:#ffd27a;stroke-width:4}
+.edge{fill:none;stroke:#8a8a8a;stroke-width:2;transition:stroke .3s}
+.edge.dash{stroke-dasharray:7 6}
+.edge.done{stroke:#cfd8df}
+.edge.on{stroke:var(--sky);stroke-width:3.2}
+.elab text{fill:#d6d6d6;font-size:12.5px}
+.elab.on text{fill:var(--sky);font-weight:700}
+.info{margin-top:10px;color:var(--dim);font-size:15px;min-height:1.6em}
+.info b{color:var(--ink)}
+</style>
+<section class="wrap">
+  <div class="cap" aria-live="polite"><span class="n" id="sn">0</span><b id="st">Ready</b><p id="sd">Press Play, or use Next to go one step at a time.</p></div>
+  <div class="prog"><div id="pg"></div></div>
+  <div class="canvas" id="cv"><svg id="svg" viewBox="0 0 1800 880" role="img" aria-label="Time-Machine 2.0 architecture flowchart"></svg></div>
+  <p class="info" id="info">Tip: click any box for details.</p>
+</section>
+
+<style>
+.tl{padding:30px 0 6px}
+.tl h2{font-size:clamp(24px,3.2vw,36px)}
+.tl .sub{margin-bottom:14px}
+.commits{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;align-items:end;height:84px}
+.c{height:40px;border-radius:3px;background:#3a3a3a;transition:background .4s,height .4s,opacity .4s}
+.c.out{opacity:.25}.c.mid{height:70px;background:#fff}.c.good{background:var(--sky)}.c.bad{background:rgba(255,92,138,.6)}
+.c.guilty{height:84px;background:var(--pink);box-shadow:0 0 16px var(--pink)}
+.c.dep{outline:2px dashed #ffd27a;outline-offset:1px}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:6px}
+.log{margin-top:10px;min-height:3em}
+.log b{color:var(--pink)}
+</style>
+<section class="wrap tl">
+  <h2>Inside the proof layer: 32 commits down to 1</h2>
+  <p class="sub">Bisect halves the range with a real test run at each step. The dashed commit is a dependency bump that looks guilty but isn't. Then the counterfactual check reverts only the guilty commit on HEAD, and the test turns green. Sample demo repo.</p>
+  <div class="commits" id="commits"></div>
+  <div class="axis"><span>v1.4, last green CI</span><span>HEAD, red</span></div>
+  <p class="log" id="log"></p>
+</section>
+
+<style>
+.er{padding:26px 0 40px}
+.er h2{font-size:clamp(24px,3.2vw,36px);margin-bottom:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:14px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+ol{margin:0;padding-left:20px;color:var(--dim)}
+ol li{margin-bottom:6px}
+ol b{color:var(--ink)}
+.codebox{position:relative;background:#0f0f0f;border:1px solid var(--frame);border-radius:12px}
+.codebox button{position:absolute;top:8px;right:8px;background:var(--sky);color:#0b1d2e;border-color:var(--sky);font-weight:700}
+pre{margin:0;padding:14px;overflow:auto;max-height:520px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d8d8d8}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #2c2c2c;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.scroll{overflow-x:auto}
+footer{color:var(--dim);font-size:13px;padding:0 0 30px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section class="wrap er">
+  <h2>Redraw it on Eraser</h2>
+  <p class="sub">The quickest way is to paste the code: Eraser draws every box, group and labelled arrow for you. To draw by hand instead, use the two tables below. They match the diagram above one-to-one.</p>
+  <div class="cols">
+    <div>
+      <ol>
+        <li>Go to <b>app.eraser.io</b> and create a new file.</li>
+        <li>Open the <b>Diagram</b> panel, add a diagram and choose <b>Flow chart</b>.</li>
+        <li>Click <b>Copy code</b> here and paste it into the code editor, replacing what's there.</li>
+        <li>Eraser lays it out automatically. Drag boxes to match this page if you want the same layout.</li>
+        <li>For the canvas look, set the colours: purple for starting points, blue for components, pink for new parts.</li>
+      </ol>
+    </div>
+    <div class="codebox"><button id="copy">Copy code</button><pre id="code"></pre></div>
+  </div>
+  <h2 style="font-size:22px;margin-top:26px">Boxes to draw</h2>
+  <div class="scroll"><table class="stack" id="nt"><thead><tr><th>#</th><th>Shape</th><th>Label</th><th>Group</th><th>What it does</th></tr></thead><tbody></tbody></table></div>
+  <h2 style="font-size:22px;margin-top:26px">Arrows to draw</h2>
+  <div class="scroll"><table class="stack" id="et"><thead><tr><th>Step</th><th>From</th><th>To</th><th>Arrow label</th><th>Style</th></tr></thead><tbody></tbody></table></div>
+</section>
+<footer class="wrap">Codebase Time-Machine &amp; Bug Forensics · team Hackshetra · Central India Hackathon 4.0</footer>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const G=[
+ {id:'g1',t:'Entry points',x:30,y:70,w:170,h:690},
+ {id:'g2',t:'Control plane',x:240,y:340,w:490,h:540-0},
+ {id:'g3',t:'Evidence engines (deterministic first)',x:780,y:70,w:330,h:520},
+ {id:'g4',t:'Sandbox proof layer (no network)',x:1190,y:70,w:300,h:410},
+ {id:'g5',t:'Reasoning and repair',x:775,y:640,w:810,h:170},
+ {id:'g6',t:'Outputs',x:1600,y:70,w:190,h:690}
+];
+G[1].h=530;
+const N=[
+ {id:'dev',k:'a',l:'Developer',s:'CLI / Web UI',cx:115,cy:170,g:'Entry points',en:'Developer',ic:'user',d:'Starts an investigation with a repo path or URL and an error log, optionally a failing test command.'},
+ {id:'ci',k:'a',l:'CI pipeline',s:'GitHub webhook',cx:115,cy:422,g:'Entry points',en:'CI pipeline',ic:'github',d:'A red build triggers an investigation automatically through the GitHub App webhook.'},
+ {id:'obs',k:'a',l:'Sentry / Datadog',s:'error import',cx:115,cy:670,g:'Entry points',en:'Sentry or Datadog',ic:'activity',nw:1,d:'Imports a production error with its deploy marker, so production bugs map back to a commit range.'},
+ {id:'gw',l:'API gateway',s:'FastAPI + SSE',x:260,y:385,w:190,h:74,g:'Control plane',en:'API gateway',ic:'server',d:'Accepts jobs, returns a job id and streams live progress events to the UI with Server-Sent Events.'},
+ {id:'orch',l:'Orchestrator',s:'explicit state machine',x:520,y:385,w:190,h:74,g:'Control plane',en:'Orchestrator',ic:'settings',d:'Runs the investigation as explicit states (ingest, rank, oracle, bisect, counterfactual, reason, verify, report) with retries.'},
+ {id:'store',l:'Job store',s:'SQLite, then Postgres',x:520,y:600,w:190,h:74,g:'Control plane',en:'Job store',ic:'database',d:'Keeps job state, suspects, bisect runs, findings and patches.'},
+ {id:'ui',l:'Web UI',s:'live rewind timeline',x:260,y:790,w:190,h:74,g:'Control plane',en:'Web UI',ic:'monitor',d:'Shows live progress, the commit timeline rewinding to the guilty commit, the diff and the certificate.'},
+ {id:'git',l:'Git engine',s:'blame -L · log -L · pickaxe',x:800,y:120,w:290,h:74,g:'Evidence engines',en:'Git engine',ic:'git-branch',d:'Partial clone, parses the stack trace, then walks blame, log -L and pickaxe (-S/-G) for the crashing lines.'},
+ {id:'rank',l:'Suspect ranker',s:'+ agent explorer fallback',x:800,y:230,w:290,h:74,g:'Evidence engines',en:'Suspect ranker',ic:'search',nw:1,d:'Scores every commit with cheap signals. When blame can\'t trace the cause (about a quarter of cases), an agent explores the repo.'},
+ {id:'dep',l:'Dep & env forensics',s:'lockfile · image · config',x:800,y:340,w:290,h:74,g:'Evidence engines',en:'Dep and env forensics',ic:'package',nw:1,d:'Diffs lockfiles, container image digests, env vars and config between the good and bad commits.'},
+ {id:'repro',l:'Repro synthesizer',s:'validated test oracle',x:800,y:450,w:290,h:74,g:'Evidence engines',en:'Repro synthesizer',ic:'check-square',nw:1,d:'Writes a failing test from the log. It is kept only if it fails on HEAD and passes on the last good commit, 3 of 3 runs.'},
+ {id:'bis',l:'Bisect runner',s:'3× flaky vote',x:1210,y:120,w:260,h:74,g:'Sandbox proof layer',en:'Bisect runner',ic:'scissors',d:'git bisect run inside a no-network Docker container. About log2(N) test runs to find the first bad commit.'},
+ {id:'cf',l:'Counterfactual revert',s:'revert only it on HEAD',x:1210,y:230,w:260,h:74,g:'Sandbox proof layer',en:'Counterfactual revert',ic:'rotate-ccw',nw:1,d:'Reverts only the guilty commit on today\'s HEAD. If the test passes, the commit is proven to cause the failure, not just to come first.'},
+ {id:'sim',l:'Simulation runner',s:'robotics / edge oracle',x:1210,y:340,w:260,h:74,g:'Sandbox proof layer',en:'Simulation runner',ic:'cpu',nw:1,d:'For robotics and edge code, a physics simulation or QEMU acts as the pass/fail test. This is the DeepTech angle.'},
+ {id:'bundle',l:'Evidence bundle',s:'JSON',x:795,y:690,w:150,h:74,g:'Reasoning and repair',en:'Evidence bundle',ic:'file-text',d:'Only the evidence: trimmed guilty diff, trace, dep/env delta and the bisect proof. Never the whole repo.'},
+ {id:'shield',l:'Privacy shield',s:'redact + route',x:1005,y:690,w:150,h:74,g:'Reasoning and repair',en:'Privacy shield',ic:'shield',nw:1,d:'Redacts secrets before any model call and routes to a cloud model or a self-hosted one.'},
+ {id:'llm',l:'LLM reasoning',s:'Claude · JSON schema',x:1215,y:690,w:150,h:74,g:'Reasoning and repair',en:'LLM reasoning',ic:'message-square',d:'Writes the plain-language root cause, a minimal patch and a regression test as schema-checked JSON.'},
+ {id:'ver',l:'Verifier',s:'fail → pass → green',x:1425,y:690,w:150,h:74,g:'Reasoning and repair',en:'Verifier',ic:'check-circle',d:'The new test must fail before the patch and pass after it, with the suite green. Up to 2 retries, otherwise the patch is labelled unverified.'},
+ {id:'cert',l:'Proof certificate',s:'signed · replayable',x:1610,y:120,w:170,h:74,g:'Outputs',en:'Proof certificate',ic:'award',nw:1,d:'Signed JSON of hashes, commands and outputs. timemachine replay cert.json re-runs the whole proof.'},
+ {id:'rep',l:'Report + PR',s:'cause · diff · test',x:1610,y:300,w:170,h:74,g:'Outputs',en:'Report and PR',ic:'git-pull-request',d:'Plain-language cause, the diff and the test, with a one-click pull request.'},
+ {id:'mem',l:'Bug memory',s:'per-repo learning',x:1610,y:480,w:170,h:74,g:'Outputs',en:'Bug memory',ic:'archive',nw:1,d:'Past incidents tune the ranker\'s weights for this repo.'},
+ {id:'learn',l:'Learn mode',s:'for students',x:1610,y:660,w:170,h:74,g:'Outputs',en:'Learn mode',ic:'book-open',nw:1,d:'Explains how the bug happened step by step, for classrooms.'}
+];
+const by={};N.forEach(n=>by[n.id]=n);
+function anc(id,side,off=0){const n=by[id];
+ if(n.k==='a'){const r=58;return side==='r'?[n.cx+r,n.cy+off]:side==='l'?[n.cx-r,n.cy+off]:side==='t'?[n.cx+off,n.cy-r]:[n.cx+off,n.cy+r]}
+ return side==='r'?[n.x+n.w,n.y+n.h/2+off]:side==='l'?[n.x,n.y+n.h/2+off]:side==='t'?[n.x+n.w/2+off,n.y]:[n.x+n.w/2+off,n.y+n.h]}
+const E=[
+ {id:'e1',a:['dev','r'],b:['gw','l',-12],v:['H214','V410'],l:'repo + error log',bo:-12},
+ {id:'e2',a:['ci','r'],b:['gw','l'],l:'build turned red',t:.5,dy:-14},
+ {id:'e3',a:['obs','r'],b:['gw','l',12],v:['H214','V434'],l:'error + deploy',bo:12},
+ {id:'e4',a:['gw','r'],b:['orch','l'],l:'job id'},
+ {id:'e5',a:['orch','b'],b:['store','t'],l:'save state'},
+ {id:'e26',a:['gw','b'],b:['ui','t'],l:'live SSE stream'},
+ {id:'e6',a:['orch','r'],b:['git','l'],v:['H745','V157'],l:'dispatch',t:.45},
+ {id:'e7',a:['git','b'],b:['rank','t'],l:'touched lines'},
+ {id:'e8',a:['orch','r'],b:['dep','l'],v:['H745','V377']},
+ {id:'e10',a:['orch','r'],b:['repro','l'],v:['H745','V487']},
+ {id:'e12',a:['rank','r'],b:['bis','l'],v:['H1150','V157'],l:'search hints',t:.5},
+ {id:'e11',a:['repro','r'],b:['bis','l'],v:['H1150','V157'],l:'validated oracle',t:.5},
+ {id:'e13',a:['bis','b'],b:['cf','t'],l:'first bad commit'},
+ {id:'e14',a:['sim','t'],b:['cf','b'],l:'sim oracle',ds:1},
+ {id:'e15',a:['cf','r'],b:['bundle','t'],v:['H1525','V625','H870'],l:'causal proof',t:.5},
+ {id:'e16',a:['dep','r',18],b:['bundle','t'],v:['H1120','V625','H870'],l:'dep / env delta',t:.62},
+ {id:'e17',a:['bundle','r'],b:['shield','l'],l:'raw'},
+ {id:'e18',a:['shield','r'],b:['llm','l'],l:'redacted'},
+ {id:'e19',a:['llm','r'],b:['ver','l'],l:'patch+test'},
+ {id:'e20',a:['ver','b'],b:['llm','b'],v:['V794','H1290'],l:'retry ≤ 2',ds:1},
+ {id:'e21',a:['ver','r'],b:['cert','l'],v:['H1592','V157'],l:'verified',t:.55},
+ {id:'e22',a:['ver','r'],b:['rep','l'],v:['H1592','V337']},
+ {id:'e23',a:['rep','b'],b:['mem','t'],l:'log incident'},
+ {id:'e25',a:['mem','b'],b:['learn','t'],l:'explain bug'},
+ {id:'e24',a:['mem','l',20],b:['rank','l'],v:['H1540','V605','H765','V267'],l:'tuned weights',t:.45,ds:1}
+];
+const S=[
+ ['Something breaks','A developer runs the CLI, CI turns red, or Sentry reports a production error. All three send the repo and the error to the gateway.',['e1','e2','e3'],['dev','ci','obs','gw']],
+ ['Job accepted','The gateway returns a job id and opens a live stream to the Web UI. The orchestrator saves the job state.',['e4','e5','e26'],['gw','orch','store','ui']],
+ ['Read the history','The orchestrator dispatches evidence jobs. The git engine parses the stack trace and walks blame, log -L and pickaxe for the crashing lines.',['e6'],['orch','git']],
+ ['Rank the suspects','Touched lines feed the ranker, which scores every commit. If blame can\'t trace the cause, the agent explorer searches the repo.',['e7'],['git','rank']],
+ ['Check what else changed','Dependency and environment forensics diff lockfiles, image digests, env vars and config between good and bad.',['e8'],['orch','dep']],
+ ['Build a trustworthy oracle','No failing test? The synthesizer writes one and keeps it only if it fails on HEAD and passes on the last good commit.',['e10'],['orch','repro']],
+ ['Prove the first bad commit','Bisect runs the validated oracle in a sandbox, guided by the ranker\'s hints. For robotics code, the simulator is the oracle.',['e12','e11','e14'],['rank','repro','bis','sim']],
+ ['Prove causation, not just timing','Revert only the first bad commit on today\'s HEAD. If the test turns green, that commit caused the failure.',['e13'],['bis','cf']],
+ ['Package the evidence','The causal proof and the dep/env delta go into one small evidence bundle.',['e15','e16'],['cf','dep','bundle']],
+ ['Protect it, then reason','Secrets are redacted and the router picks a cloud or self-hosted model. The LLM explains the cause and drafts a patch and test.',['e17','e18'],['bundle','shield','llm']],
+ ['Verify before showing','The test must fail before the patch and pass after it, with the suite green. Failures go back to the LLM, at most twice.',['e19','e20'],['llm','ver']],
+ ['Hand over proof','A verified result produces the signed certificate, plus the report and a ready pull request.',['e21','e22'],['ver','cert','rep']],
+ ['Learn and teach','The incident is logged in bug memory, which tunes the ranker for this repo. Learn mode turns it into a lesson.',['e23','e24','e25'],['rep','mem','learn','rank']],
+ ['Developer sees the answer','Results stream back to the Web UI: the guilty commit, the cause, the patch and the certificate.',['e26'],['gw','ui','rep']]
+];
+const svg=document.getElementById('svg');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let h=`<defs>${['m0:#8a8a8a','m1:#cfd8df','m2:#8fd3ff'].map(x=>{const[i,c]=x.split(':');return `<marker id="${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`}).join('')}</defs>`;
+h+=G.map(g=>`<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="14" fill="none" stroke="#484b4e" stroke-width="1.6" stroke-dasharray="8 6"/><text x="${g.x+12}" y="${g.y+22}" fill="#8f8f8f" font-size="14" font-weight="600">${esc(g.t)}</text>`).join('');
+function pathOf(e){let p=anc(e.a[0],e.a[1],e.a[2]||0),d=`M${p[0]} ${p[1]}`;
+ (e.v||[]).forEach(c=>{const k=c[0],n=+c.slice(1);if(k==='H')p=[n,p[1]];else p=[p[0],n];d+=` ${k}${n}`});
+ const q=anc(e.b[0],e.b[1],e.b[2]||0);if(p[0]!==q[0]&&p[1]!==q[1])d+=` H${q[0]}`;d+=` L${q[0]} ${q[1]}`;return d}
+h+=`<g id="edges">${E.map(e=>`<path id="${e.id}" class="edge${e.ds?' dash':''}" d="${pathOf(e)}" marker-end="url(#m0)"/>`).join('')}</g>`;
+h+=N.map(n=>{
+ const nw=n.nw?' ':'';
+ if(n.k==='a')return `<g class="node" id="n-${n.id}" tabindex="0" role="button" aria-label="${esc(n.l)}"><circle class="sh" cx="${n.cx}" cy="${n.cy}" r="58" fill="#5c2960" stroke="${n.nw?'#ff5c8a':'#e2e2e2'}" stroke-width="2"/><text x="${n.cx}" y="${n.cy-2}" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">${esc(n.l)}</text><text x="${n.cx}" y="${n.cy+17}" text-anchor="middle" fill="#d8c6da" font-size="12">${esc(n.s)}</text>${n.nw?badge(n.cx+30,n.cy-62):''}</g>`;
+ return `<g class="node" id="n-${n.id}" tabindex="0" role="button" aria-label="${esc(n.l)}"><rect class="sh" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="#21385b" stroke="${n.nw?'#ff5c8a':'#e2e2e2'}" stroke-width="2.4"/><text x="${n.x+n.w/2}" y="${n.y+32}" text-anchor="middle" fill="#fff" font-size="${n.w<160?15:17}" font-weight="700">${esc(n.l)}</text><text x="${n.x+n.w/2}" y="${n.y+54}" text-anchor="middle" fill="#b9c8dc" font-size="12.5">${esc(n.s)}</text>${n.nw?badge(n.x+n.w-44,n.y-10):''}</g>`}).join('');
+function badge(x,y){return `<rect x="${x}" y="${y}" width="40" height="18" rx="5" fill="#ff5c8a"/><text x="${x+20}" y="${y+13}" text-anchor="middle" fill="#171717" font-size="11" font-weight="700">NEW</text>`}
+h+=`<g id="labs"></g><g id="pk"></g>`;
+svg.innerHTML=h;
+const labs=document.getElementById('labs');
+E.forEach(e=>{if(!e.l)return;const p=document.getElementById(e.id),L=p.getTotalLength(),pt=p.getPointAtLength(L*(e.t??.5));
+ const g=document.createElementNS(NS,'g');g.setAttribute('class','elab');g.id='l-'+e.id;
+ const y=pt.y+(e.dy||0)+(e.bo||0)*0;
+ g.innerHTML=`<rect fill="#171717" rx="4"/><text x="${pt.x}" y="${y+4}" text-anchor="middle">${esc(e.l)}</text>`;
+ labs.appendChild(g);const b=g.querySelector('text').getBBox(),r=g.querySelector('rect');
+ r.setAttribute('x',b.x-5);r.setAttribute('y',b.y-2);r.setAttribute('width',b.width+10);r.setAttribute('height',b.height+4)});
+/* playback */
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=-1,playing=false,raf=0,tmo=0,speed=1;
+function clearAnim(){cancelAnimationFrame(raf);clearTimeout(tmo);$('pk').innerHTML=''}
+function paint(i){
+ document.querySelectorAll('.edge').forEach(p=>{p.classList.remove('on','done');p.setAttribute('marker-end','url(#m0)')});
+ document.querySelectorAll('.elab').forEach(l=>l.classList.remove('on'));
+ document.querySelectorAll('.node.on').forEach(n=>n.classList.remove('on'));
+ for(let k=0;k<i;k++)S[k][2].forEach(id=>{const p=$(id);p.classList.add('done');p.setAttribute('marker-end','url(#m1)')});
+ if(i<0){$('sn').textContent='0';$('st').textContent='Ready';$('sd').textContent='Press Play, or use Next to go one step at a time.';$('pg').style.width='0';return}
+ const s=S[i];
+ s[2].forEach(id=>{const p=$(id);p.classList.remove('done');p.classList.add('on');p.setAttribute('marker-end','url(#m2)');$('l-'+id)?.classList.add('on')});
+ s[3].forEach(id=>$('n-'+id).classList.add('on'));
+ $('sn').textContent=i+1;$('st').textContent=s[0];$('sd').textContent=s[1];$('pg').style.width=((i+1)/S.length*100)+'%';
+}
+function go(i,auto){
+ clearAnim();cur=Math.max(-1,Math.min(S.length-1,i));paint(cur);if(cur<0)return;
+ if(RM){if(auto&&playing)tmo=setTimeout(()=>next(true),2600/speed);return}
+ const paths=S[cur][2].map(id=>$(id)),lens=paths.map(p=>p.getTotalLength());
+ const dots=paths.map(()=>{const c=document.createElementNS(NS,'circle');c.setAttribute('r','8');c.setAttribute('fill','#8fd3ff');c.setAttribute('style','filter:drop-shadow(0 0 8px #8fd3ff)');$('pk').appendChild(c);return c});
+ const dur=1400/speed,t0=performance.now();
+ const tick=now=>{const f=Math.min(1,(now-t0)/dur);
+  paths.forEach((p,j)=>{const pt=p.getPointAtLength(lens[j]*f);dots[j].setAttribute('cx',pt.x);dots[j].setAttribute('cy',pt.y)});
+  if(f<1)raf=requestAnimationFrame(tick);else{dots.forEach(d=>d.setAttribute('r','0'));if(auto&&playing)tmo=setTimeout(()=>next(true),1100/speed)}};
+ raf=requestAnimationFrame(tick);
+}
+function next(auto){if(cur>=S.length-1){setPlay(false);return}go(cur+1,auto)}
+function setPlay(p){playing=p;$('play').textContent=p?'Pause':(cur>=S.length-1?'Replay':'Play');if(p){if(cur>=S.length-1)cur=-1;next(true)}else clearAnim()}
+$('play').onclick=()=>setPlay(!playing);
+$('next').onclick=()=>{setPlay(false);next(false)};
+$('prev').onclick=()=>{setPlay(false);go(cur-1,false)};
+$('reset').onclick=()=>{setPlay(false);go(-1)};
+$('speed').onchange=e=>speed=+e.target.value;
+document.addEventListener('keydown',e=>{if(e.target.closest('select,button'))return;if(e.key==='ArrowRight'){setPlay(false);next(false)}else if(e.key==='ArrowLeft'){setPlay(false);go(cur-1,false)}else if(e.key===' '&&e.target===document.body){e.preventDefault();setPlay(!playing)}});
+/* node info */
+function pick(id){document.querySelectorAll('.node.sel').forEach(n=>n.classList.remove('sel'));const n=by[id];$('n-'+id).classList.add('sel');
+ const info=$('info');info.innerHTML='';const b=document.createElement('b');b.textContent=n.l+(n.nw?' (new in v2)':'')+': ';info.append(b,document.createTextNode(n.d))}
+svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g)pick(g.id.slice(2))});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.node');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.id.slice(2))}});
+/* zoom */
+const cv=$('cv');let z=0;
+function fitW(){return Math.max(760,cv.clientWidth-2)}
+function applyZ(){svg.style.width=(z||fitW())+'px'}
+$('zf').onclick=()=>{z=0;applyZ()};
+$('zi').onclick=()=>{z=Math.min(3200,(z||fitW())*1.25);applyZ()};
+$('zo').onclick=()=>{z=Math.max(600,(z||fitW())/1.25);applyZ()};
+const ro=new ResizeObserver(()=>{if(!z)applyZ()});ro.observe(cv);applyZ();
+/* eraser code + tables */
+const order=['Entry points','Control plane','Evidence engines','Sandbox proof layer','Reasoning and repair','Outputs'];
+const gcol={'Entry points':'purple','Control plane':'blue','Evidence engines':'blue','Sandbox proof layer':'blue','Reasoning and repair':'blue','Outputs':'green'};
+let code='title Codebase Time-Machine 2.0\ndirection right\ncolorMode bold\nstyleMode plain\n\n';
+order.forEach(g=>{code+=`${g} [color: gray] {\n`;N.filter(n=>n.g===g).forEach(n=>{const col=n.nw?'pink':n.k==='a'?'purple':gcol[g];code+=`  ${n.en} [${n.k==='a'?'shape: oval, ':''}icon: ${n.ic}, color: ${col}]\n`});code+='}\n\n'});
+const stepOf={};S.forEach((s,i)=>s[2].forEach(id=>{if(!(id in stepOf))stepOf[id]=i+1}));
+const Es=[...E].sort((a,b)=>stepOf[a.id]-stepOf[b.id]);
+code+='// Arrows, in the order the animation plays them\n';
+Es.forEach(e=>{code+=`${by[e.a[0]].en} > ${by[e.b[0]].en}${e.l?': '+e.l:''}\n`});
+$('code').textContent=code;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('copy').textContent='Copied'}catch(_){const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Selected, press Cmd/Ctrl+C'}setTimeout(()=>$('copy').textContent='Copy code',2500)};
+const nt=$('nt').tBodies[0],et=$('et').tBodies[0];
+N.forEach((n,i)=>{const tr=nt.insertRow();[i+1,n.k==='a'?'Circle, purple':n.nw?'Rounded box, navy, pink border':'Rounded box, navy',n.l+(n.s?' ('+n.s+')':''),n.g,n.d].forEach(v=>tr.insertCell().textContent=v)});
+Es.forEach(e=>{const tr=et.insertRow();[stepOf[e.id],by[e.a[0]].l,by[e.b[0]].l,e.l||'(no label)',e.ds?'Dashed':'Solid'].forEach(v=>tr.insertCell().textContent=v)});
+/* bisect strip */
+const C=32,GU=19,DEP=23,cs=$('commits');
+cs.innerHTML=Array.from({length:C},(_,k)=>`<div class="c${k===DEP?' dep':''}" title="commit ${k+1}"></div>`).join('');
+const el=[...cs.children],log=$('log');const steps=[];
+{let lo=0,hi=C-1;steps.push({lo,hi,msg:'Range set: last green v1.4 is good, HEAD is bad. 32 commits to search.'});
+ while(hi-lo>1){const m=(lo+hi)>>1,bad=m>=GU;steps.push({lo,hi,m,msg:`Bisect: commit ${m+1} ${bad?'<b>fails</b>':'passes'} the oracle (3 of 3 runs).`});if(bad)hi=m;else lo=m}
+ steps.push({lo,hi,done:1,msg:`First bad commit: <b>#${GU+1} "refactor: simplify price calc"</b>. Dependency bump #${DEP+1} is cleared.`});
+ steps.push({lo,hi,done:1,msg:`Counterfactual: revert #${GU+1} on HEAD, the test passes. <b>Causation proven</b>, certificate signed.`})}
+let s=0;function draw(){const st=steps[s];el.forEach((e,k)=>{e.className='c'+(k===DEP?' dep':'');if(k<st.lo||k>st.hi)e.classList.add('out');if(k===st.lo)e.classList.add('good');if(k===st.hi)e.classList.add('bad');if(k===st.m)e.classList.add('mid');if(st.done&&k===GU){e.classList.remove('out','bad');e.classList.add('guilty')}});log.innerHTML=st.msg}
+draw();if(!RM)setInterval(()=>{s=(s+1)%steps.length;draw()},1700);
+}
+</script>
+</body>
+</html>
