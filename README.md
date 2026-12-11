@@ -6,6 +6,10 @@ Team **Hackshetra** · Central India Hackathon 4.0 (2026–27) · Track: AI & Co
 
 ---
 
+## Links
+
+- **Live architecture (playable):** https://harshpersonalagarwal-hackathon.github.io/-codebase-time-machine/
+
 ## Status
 
 This repository holds **planning and design material only**. CIH 4.0 disqualifies pre-built projects, so the engine code will be written during the 24-hour Grand Finale (22–23 Jan 2027).
