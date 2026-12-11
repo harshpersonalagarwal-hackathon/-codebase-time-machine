@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LLM finding",
+  "type": "object",
+  "required": ["guilty_commit", "confidence", "root_cause", "why_it_broke", "patch", "test"],
+  "properties": {
+    "guilty_commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "confidence_reason": {"type": "string"},
+    "root_cause": {"type": "string", "maxLength": 600},
+    "why_it_broke": {"type": "string"},
+    "broken_dependency": {
+      "type": ["object", "null"],
+      "properties": {"name": {"type": "string"}, "from": {"type": "string"}, "to": {"type": "string"}}
+    },
+    "affected_files": {"type": "array", "items": {"type": "string"}},
+    "patch": {"type": "string", "description": "Unified diff; must pass git apply --check and touch only evidence files"},
+    "test": {
+      "type": "object",
+      "required": ["path", "code"],
+      "properties": {"path": {"type": "string"}, "code": {"type": "string"}}
+    },
+    "unknowns": {"type": "array", "items": {"type": "string"}}
+  }
+}

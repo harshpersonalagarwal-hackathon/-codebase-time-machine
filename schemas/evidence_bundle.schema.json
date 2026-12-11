@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence bundle sent to the LLM",
+  "type": "object",
+  "required": ["error", "guilty_commit", "last_good", "bisect_proof"],
+  "properties": {
+    "error": {
+      "type": "object",
+      "properties": {
+        "type": {"type": "string"},
+        "message": {"type": "string"},
+        "frames": {"type": "array", "items": {"type": "object", "properties": {"file": {"type": "string"}, "line": {"type": "integer"}, "function": {"type": "string"}}}}
+      }
+    },
+    "guilty_commit": {
+      "type": "object",
+      "properties": {"sha": {"type": "string"}, "author": {"type": "string"}, "date": {"type": "string"}, "message": {"type": "string"}, "diff": {"type": "string", "description": "Trimmed, secrets redacted"}}
+    },
+    "changed_functions": {"type": "array", "items": {"type": "object", "properties": {"file": {"type": "string"}, "name": {"type": "string"}, "body": {"type": "string"}}}},
+    "last_good": {"type": "string"},
+    "dependency_changes": {"type": "array", "items": {"type": "object", "properties": {"pkg": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}, "changelog_hint": {"type": "string"}}}},
+    "env_changes": {"type": "array", "items": {"type": "object", "properties": {"kind": {"enum": ["image", "env_var", "config", "flag"]}, "key": {"type": "string"}, "old": {"type": "string"}, "new": {"type": "string"}}}},
+    "bisect_proof": {"type": "object", "properties": {"steps": {"type": "integer"}, "counterfactual_pass": {"type": "boolean"}, "failing_output": {"type": "string"}}},
+    "redactions": {"type": "integer", "description": "Number of secrets removed before sending"}
+  }
+}

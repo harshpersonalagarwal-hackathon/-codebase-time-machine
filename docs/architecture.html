@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time-Machine 2.0 architecture</title>
+<meta name="claude:search" content="An animated high-level architecture diagram for Codebase Time-Machine 2.0, an AI bug-forensics system that finds the guilty git commit, proves it, and ships a verified patch. Viewers play or step through the pipeline as each tier lights up, and watch a commit timeline rewind and bisect down to the guilty commit. Dark navy system diagram with sky-blue flows and pink highlights, like a technical blueprint.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--ink:#fff;--sky:#8fd3ff;--pink:#ff5c8a;--dim:#a9bdd3;--panel:rgba(255,255,255,.055);--line:rgba(143,211,255,.25)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+h1,h2{font-weight:300;line-height:1.05;margin:0}
+p{margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:34px 0 18px}
+header h1{font-size:clamp(32px,5vw,52px)}
+header h1 b{font-weight:700}
+.sub{color:var(--dim);max-width:70ch;margin-top:10px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.bar button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--sky);background:transparent;color:var(--ink)}
+.bar button.pri{background:var(--sky);color:var(--bg);font-weight:600}
+.key{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:14px;margin-left:auto}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<header class="wrap">
+  <h1><b>Time-Machine 2.0</b> finds the guilty commit and proves it</h1>
+  <p class="sub">Upgraded high-level architecture for team Hackshetra at CIH 4.0. Deterministic tools gather the evidence, the LLM explains and repairs, the sandbox proves everything, and a signed certificate lets anyone replay the proof. Pink nodes are new in this version.</p>
+  <div class="bar">
+    <button class="pri" id="play">Pause</button>
+    <button id="prev">◀ Step</button>
+    <button id="next">Step ▶</button>
+    <div class="key"><span><i style="background:var(--sky)"></i>From your earlier docs</span><span><i style="background:var(--pink)"></i>New in v2</span></div>
+  </div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.tier{position:relative;background:var(--panel);border-radius:14px;padding:12px 14px 14px;margin-bottom:26px}
+.tier:not(:last-child)::after{content:"";position:absolute;left:50%;bottom:-26px;width:2px;height:26px;background:repeating-linear-gradient(var(--sky) 0 6px,transparent 6px 12px);background-size:2px 12px;animation:flow 0.8s linear infinite;opacity:.55}
+@keyframes flow{to{background-position:0 12px}}
+.tier h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--dim)}
+.nodes{display:flex;flex-wrap:wrap;gap:8px}
+.node{flex:1 1 150px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;transition:transform .35s,box-shadow .35s,border-color .35s,background .35s}
+.node b{display:block;font-size:15px;font-weight:600}
+.node span{display:block;font-size:13px;color:var(--dim);line-height:1.35}
+.node.new{border-color:rgba(255,92,138,.55)}
+.node.new b::after{content:"NEW";font-size:10px;font-weight:700;color:var(--bg);background:var(--pink);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.node.on{background:rgba(143,211,255,.16);border-color:var(--sky);box-shadow:0 0 0 3px rgba(143,211,255,.25),0 0 24px rgba(143,211,255,.35);transform:translateY(-2px)}
+.node.new.on{background:rgba(255,92,138,.16);border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,92,138,.3),0 0 24px rgba(255,92,138,.4)}
+.loop{font-size:13px;color:var(--pink);margin-top:8px}
+aside{position:sticky;top:14px;background:var(--panel);border-radius:14px;padding:18px}
+aside .n{font-size:52px;font-weight:300;line-height:1;color:var(--sky)}
+aside h2{font-size:24px;margin:8px 0}
+aside p{color:var(--dim);font-size:15px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin-top:14px}
+.dots button{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:transparent;padding:0}
+.dots button.on{background:var(--sky)}
+@media(max-width:900px){aside{position:static;order:-1}}
+</style>
+<section class="wrap stage">
+  <div id="tiers"></div>
+  <aside aria-live="polite">
+    <div class="n" id="sn">1</div>
+    <h2 id="st"></h2>
+    <p id="sd"></p>
+    <div class="dots" id="dots"></div>
+  </aside>
+</section>
+
+<style>
+.tl{padding:30px 0 10px}
+.tl h2{font-size:clamp(26px,3.6vw,40px)}
+.tl .sub{margin-bottom:16px}
+.commits{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;align-items:end;height:90px}
+.c{height:46px;border-radius:3px;background:rgba(143,211,255,.22);transition:background .4s,height .4s,opacity .4s}
+.c.out{opacity:.18}
+.c.mid{height:76px;background:#fff}
+.c.good{background:var(--sky)}
+.c.bad{background:rgba(255,92,138,.6)}
+.c.guilty{height:90px;background:var(--pink);box-shadow:0 0 18px var(--pink)}
+.c.dep{outline:2px dashed #ffd27a;outline-offset:1px}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:6px}
+.log{margin-top:12px;font-size:15px;min-height:3em}
+.log b{color:var(--pink)}
+</style>
+<section class="wrap tl">
+  <h2>The rewind: 32 commits, 5 proofs, 1 guilty commit</h2>
+  <p class="sub">Bisect halves the range with a real test run at each step. The dashed commit is a dependency bump that looks guilty but isn't (the red herring). Then the counterfactual check reverts only the guilty commit on HEAD and the test turns green. Demo repo shown here, made up for illustration.</p>
+  <div class="commits" id="commits"></div>
+  <div class="axis"><span>v1.4 last green CI</span><span>HEAD (red)</span></div>
+  <p class="log" id="log"></p>
+</section>
+
+<style>
+.nw{padding:26px 0 40px}
+.nw h2{font-size:clamp(26px,3.6vw,40px);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:var(--panel);border-radius:12px;padding:14px}
+.card b{color:var(--pink);font-weight:600}
+.card p{color:var(--dim);font-size:15px;margin-top:4px}
+footer{color:var(--dim);font-size:13px;padding:0 0 30px}
+</style>
+<section class="wrap nw">
+  <h2>What v2 adds over the four earlier blueprints</h2>
+  <div class="grid" id="grid"></div>
+</section>
+<footer class="wrap">Codebase Time-Machine &amp; Bug Forensics · team Hackshetra · Central India Hackathon 4.0 (AI &amp; Cognitive Systems → Agentic Intelligence)</footer>
+
+<script>
+{
+const T=[
+ {h:"1 · Entry points",n:[
+  ["cli","CLI","timemachine investigate --repo . --log err.log"],
+  ["web","Web UI","drag-drop repo + log, live timeline"],
+  ["gh","GitHub App / CI webhook","auto-run when a pipeline turns red"],
+  ["obs","Sentry / Datadog import","pull the error and deploy marker",1]]},
+ {h:"2 · Control plane",n:[
+  ["api","API gateway","FastAPI, Server-Sent Events stream"],
+  ["orch","Forensics orchestrator","explicit state machine, retries, job state in Postgres"]]},
+ {h:"3 · Evidence engines (deterministic first)",n:[
+  ["git","Git engine","partial clone, blame -L, log -L, pickaxe -S/-G"],
+  ["rank","Suspect ranker + agent explorer","scores commits; agent searches when blame misses",1],
+  ["dep","Dependency & environment forensics","lockfile diff, OSV, image digest, env and config drift",1],
+  ["repro","Repro synthesizer","writes a failing test, validated to fail on HEAD and pass on good",1]]},
+ {h:"4 · Sandbox proof layer (no network, warm pool)",n:[
+  ["bis","Bisect runner","git bisect run with 3x flaky vote"],
+  ["cf","Counterfactual revert","revert only the guilty commit on HEAD; the test must pass",1],
+  ["sim","Simulation runner","robotics and edge code: physics sim or QEMU as the test oracle",1]]},
+ {h:"5 · Reasoning and repair",n:[
+  ["bundle","Evidence bundle","diff, trace, dep delta, bisect log as JSON"],
+  ["shield","Privacy shield","secret redaction, DPDP-ready, cloud or self-hosted model router",1],
+  ["llm","LLM root cause + patch","Claude via a schema, small model for triage"],
+  ["ver","Verifier loop","test fails before, passes after, suite stays green"]],loop:"↺ verifier failures go back to the LLM, at most 2 retries, else labelled unverified"},
+ {h:"6 · Outputs and memory",n:[
+  ["cert","Forensic proof certificate","signed JSON of hashes, commands, outputs; replay with one command",1],
+  ["rep","Report, PR and timeline","plain-language cause, diff, one-click PR"],
+  ["mem","Bug memory","past incidents tune ranker weights for this repo",1],
+  ["edu","Learn mode","explains the bug step by step for students",1]]}
+];
+const S=[
+ ["Something breaks","A red CI run, a Sentry alert or a developer with a log starts an investigation.",["cli","web","gh","obs"]],
+ ["Job accepted","The gateway opens a live stream; the orchestrator plans the run as explicit states.",["api","orch"]],
+ ["Read the history","The git engine parses the stack trace and walks blame, log -L and pickaxe for touched lines.",["git"]],
+ ["Rank the suspects","Cheap signals score every commit. Blame misses about a quarter of bug-inducing commits, so an agent explores when the scores are flat.",["rank"]],
+ ["Check what else changed","Lockfiles, container image digests, env vars and config files are diffed between good and bad.",["dep"]],
+ ["Build a trustworthy oracle","No failing test? The synthesizer writes one and keeps it only if it fails on HEAD and passes on the last good commit.",["repro"]],
+ ["Prove the first bad commit","Bisect runs the oracle in a sandbox: about log2(N) runs, each repeated to rule out flakiness.",["bis","sim"]],
+ ["Prove causation, not just timing","Revert only the guilty commit on today's HEAD. If the test passes, that commit is the cause, not just the first symptom.",["cf"]],
+ ["Package and protect the evidence","Only the evidence goes in the bundle. Secrets are redacted and the router picks a cloud or self-hosted model.",["bundle","shield"]],
+ ["Explain and repair","The LLM writes the plain-language cause, a minimal patch and a regression test as schema-checked JSON.",["llm"]],
+ ["Verify before showing","The new test must fail before the patch and pass after it, with the suite green. Otherwise the patch is labelled unverified.",["ver"]],
+ ["Hand over proof","A signed certificate, the report and the PR ship together. Bug memory learns, and learn mode teaches.",["cert","rep","mem","edu"]]
+];
+const N=[
+ ["Counterfactual revert","First-bad is timing. Reverting on HEAD shows the commit actually causes the failure."],
+ ["Forensic proof certificate","A signed, replayable record of every hash, command and output, like chain of custody in real forensics."],
+ ["Validated repro oracle","Generated tests count only if they fail on bad and pass on good, so bisect never chases a broken oracle."],
+ ["Agent explorer fallback","Covers the commits that blame-based ranking can't trace."],
+ ["Environment and config drift","Catches breakage from images, env vars and flags, not only code and lockfiles."],
+ ["Privacy shield + model router","Redaction plus a self-hosted option for code that must not leave India or the company."],
+ ["Simulation runner (DeepTech)","The same engine proves regressions in robotics or edge code with a physics sim as the test."],
+ ["Bug memory + learn mode","Gets sharper per repo over time and teaches students how the bug happened."]
+];
+const $=id=>document.getElementById(id);
+$("tiers").innerHTML=T.map(t=>`<div class="tier"><h3>${t.h}</h3><div class="nodes">${t.n.map(n=>`<div class="node${n[3]?' new':''}" id="n-${n[0]}"><b>${n[1]}</b><span>${n[2]}</span></div>`).join('')}</div>${t.loop?`<p class="loop">${t.loop}</p>`:''}</div>`).join('');
+$("grid").innerHTML=N.map(n=>`<div class="card"><b>${n[0]}</b><p>${n[1]}</p></div>`).join('');
+$("dots").innerHTML=S.map((s,i)=>`<button aria-label="Stage ${i+1}: ${s[0]}" data-i="${i}"></button>`).join('');
+let i=0,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,timer=null;
+function show(k){
+ i=(k+S.length)%S.length;
+ document.querySelectorAll('.node.on').forEach(e=>e.classList.remove('on'));
+ S[i][2].forEach(id=>$("n-"+id).classList.add('on'));
+ $("sn").textContent=i+1;$("st").textContent=S[i][0];$("sd").textContent=S[i][1];
+ document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',j===i));
+}
+function tick(){show(i+1)}
+function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Play";clearInterval(timer);if(p)timer=setInterval(tick,3200)}
+$("play").onclick=()=>setPlay(!playing);
+$("next").onclick=()=>{setPlay(false);show(i+1)};
+$("prev").onclick=()=>{setPlay(false);show(i-1)};
+$("dots").onclick=e=>{const b=e.target.closest('button');if(b){setPlay(false);show(+b.dataset.i)}};
+show(0);setPlay(playing);
+
+const C=32,G=19,DEP=23,cs=$("commits");
+cs.innerHTML=Array.from({length:C},(_,k)=>`<div class="c${k===DEP?' dep':''}" title="commit ${k+1}"></div>`).join('');
+const el=[...cs.children],log=$("log");
+let steps=[];
+function plan(){
+ steps=[];let lo=0,hi=C-1;
+ steps.push({lo,hi,msg:"Range set: last green v1.4 is good, HEAD is bad. 32 commits to search."});
+ while(hi-lo>1){const m=(lo+hi)>>1,bad=m>=G;
+  steps.push({lo,hi,m,bad,msg:`Bisect: commit ${m+1} ${bad?'<b>fails</b>':'passes'} the oracle (3 of 3 runs).`});
+  if(bad)hi=m;else lo=m;}
+ steps.push({lo,hi,done:1,msg:`First bad commit: <b>#${G+1} "refactor: simplify price calc"</b>. The dependency bump #${DEP+1} is cleared.`});
+ steps.push({lo,hi,done:1,cf:1,msg:`Counterfactual: revert #${G+1} on HEAD, the test passes. <b>Causation proven</b>, certificate signed.`});
+}
+plan();let s=0;
+function draw(){
+ const st=steps[s];
+ el.forEach((e,k)=>{e.className='c'+(k===DEP?' dep':'');
+  if(k<st.lo||k>st.hi)e.classList.add('out');
+  if(k===st.lo)e.classList.add('good');
+  if(k===st.hi)e.classList.add('bad');
+  if(k===st.m)e.classList.add('mid');
+  if(st.done&&k===G){e.classList.remove('out','bad');e.classList.add('guilty')}});
+ log.innerHTML=st.msg;
+}
+draw();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{s=(s+1)%(steps.length+1);if(s===steps.length){return}draw()},1700);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Forensic proof certificate",
+  "type": "object",
+  "required": ["version", "repo", "good", "bad", "guilty", "oracle", "bisect", "counterfactual", "verifier", "env", "signature"],
+  "properties": {
+    "version": {"const": "1"},
+    "repo": {"type": "object", "properties": {"url": {"type": "string"}, "head": {"type": "string"}}},
+    "good": {"type": "string", "description": "Last good commit SHA"},
+    "bad": {"type": "string", "description": "Bad commit SHA (usually HEAD)"},
+    "guilty": {"type": "string", "description": "First bad commit SHA"},
+    "oracle": {
+      "type": "object",
+      "properties": {
+        "command": {"type": "string"},
+        "generated": {"type": "boolean"},
+        "sha256": {"type": "string"},
+        "validated": {"type": "object", "properties": {"fails_on_bad": {"type": "boolean"}, "passes_on_good": {"type": "boolean"}, "runs": {"type": "integer"}}}
+      }
+    },
+    "bisect": {
+      "type": "array",
+      "items": {"type": "object", "properties": {"sha": {"type": "string"}, "result": {"enum": ["pass", "fail", "skip"]}, "runs": {"type": "integer"}, "stdout_sha256": {"type": "string"}}}
+    },
+    "counterfactual": {"type": "object", "properties": {"reverted_on": {"type": "string"}, "result": {"enum": ["pass", "fail", "conflict"]}}},
+    "verifier": {"type": "object", "properties": {"test_fails_before": {"type": "boolean"}, "test_passes_after": {"type": "boolean"}, "suite_green": {"type": "boolean"}, "attempts": {"type": "integer"}, "verified": {"type": "boolean"}}},
+    "env": {"type": "object", "properties": {"image_digest": {"type": "string"}, "tool_versions": {"type": "object"}}},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "signature": {"type": "object", "properties": {"alg": {"const": "ed25519"}, "public_key": {"type": "string"}, "value": {"type": "string"}}}
+  }
+}
