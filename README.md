@@ -45,6 +45,7 @@ This repository holds **planning and design material only**. CIH 4.0 disqualifie
 | Folder | What's inside |
 |---|---|
 | [`docs/architecture.html`](docs/architecture.html) | Animated high-level architecture (open in a browser) |
+| [`docs/project-handbook.pdf`](docs/project-handbook.pdf) | Beginner-friendly handbook of the whole project (11 pages) |
 | [`docs/whats-new-v2.pdf`](docs/whats-new-v2.pdf) | Verdict, gaps, impact, competition, financial plan, 24-hour plan |
 | [`docs/demo-repo-spec.md`](docs/demo-repo-spec.md) | Spec for the intentionally broken demo repos |
 | [`docs/decisions.md`](docs/decisions.md) | One set of tech decisions for the build |
