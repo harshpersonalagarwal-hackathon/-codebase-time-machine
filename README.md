@@ -6,6 +6,34 @@ Team **Hackshetra** · Central India Hackathon 4.0 (2026–27) · Track: AI & Co
 
 ---
 
+## What is this project?
+
+On a team project, code changes many times a day. When something suddenly breaks, developers lose hours digging through old changes (commits) to work out which one caused it. The error message shows *where* the code crashed, not *which change* broke it.
+
+**Codebase Time-Machine** does that detective work automatically. You give it your repository and the error log, and it:
+
+1. **Finds suspects.** It ranks the recent commits most likely to be guilty, and also checks dependency, environment and config changes.
+2. **Proves the culprit.** It re-runs the failing test on old versions in a safe sandbox (git bisect) to find the exact commit where things broke. It then undoes only that commit on today's code: if the test passes, the cause is proven, not guessed.
+3. **Explains it** in plain language, e.g. *"this commit removed a None check, so empty carts now crash."*
+4. **Fixes it.** It writes a patch plus a regression test, and shows them only after verifying the test fails before the fix and passes after.
+5. **Hands over proof.** A signed certificate records every step, so anyone can re-run the proof with one command.
+
+Think of it as **CCTV for your code**: every commit is a frame, and Time-Machine finds the exact frame where the damage happened, with evidence.
+
+### Why it's different
+
+| | Typical AI fix tools | Time-Machine |
+|---|---|---|
+| Finding the cause | Inferred from logs | Proven by bisect + counterfactual revert |
+| Fix | Patches the symptom | Verified patch + regression test |
+| Evidence | None | Signed, replayable certificate |
+| Deployment | Vendor cloud | Can run fully self-hosted, so private code stays in-house |
+| Domains | Web apps | Also robotics/edge code, with a simulation as the test |
+
+### Who it helps
+
+Developers (hours of digging become minutes), teams (blame-free: it reports the change, not the person), companies (shorter outages, bugs stay fixed), students (learn mode explains real bugs step by step), and DeepTech teams (robotics and edge code regressions).
+
 ## Links
 
 - **Live architecture (playable):** https://harshpersonalagarwal-hackathon.github.io/-codebase-time-machine/
