@@ -1,8 +1,10 @@
+<img src="assets/hackshetra-logo.png" alt="Team HACKSHETRA logo" width="160">
+
 # Codebase Time-Machine 2.0
 
 > Give it a git repo and an error log. It finds the commit that broke the code, **proves** it, explains why in plain language, and ships a verified patch with a regression test.
 
-Team **Hackshetra** · Central India Hackathon 4.0 (2026–27) · Track: AI & Cognitive Systems → Agentic Intelligence
+Team **HACKSHETRA** (Arjun Shaw, Raj Nandani, Soumodip Khalko, Nabiha Saleem) · Central India Hackathon 4.0 (2026–27) · Track: AI & Cognitive Systems → Agentic Intelligence
 
 ---
 
