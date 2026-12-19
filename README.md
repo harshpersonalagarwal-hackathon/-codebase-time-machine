@@ -1,6 +1,6 @@
 <img src="assets/hackshetra-logo.png" alt="Team HACKSHETRA logo" width="160">
 
-# Codebase Time-Machine 2.0
+# Codebase Time-Machine
 
 > Give it a git repo and an error log. It finds the commit that broke the code, **proves** it, explains why in plain language, and ships a verified patch with a regression test.
 
@@ -70,7 +70,7 @@ tools find evidence  ->  sandbox proves cause  ->  LLM explains + repairs  ->  c
 9. **Verifier**: test fails before the patch, passes after, suite stays green. At most 2 retries, otherwise the patch is labelled *unverified*.
 10. **Proof certificate**: a signed JSON record; `timemachine replay cert.json` re-runs the proof.
 
-## What's new in v2
+## Key features
 
 Counterfactual revert · signed proof certificate · validated repro oracle · agent explorer fallback · environment/config drift · privacy shield + model router · simulation runner for robotics/edge code · bug memory + learn mode.
 
